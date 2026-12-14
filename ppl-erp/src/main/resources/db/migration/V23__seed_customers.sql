@@ -1,0 +1,33 @@
+-- 客户.xlsx：只初始化“禁止”为“否”的客户，保留原始代码。
+INSERT INTO base_customer (
+    code, name, alternate_name, country_code, city, currency_code, parent_company,
+    payment_term, price_term, updated_at, updated_by
+) VALUES
+    ('WXXH', '无锡翔辉', '无锡市翔辉纺织品有限公司', 'CHN', 'WX', 'RMB', '', '发票开出后60天', '', '2026-09-15 13:25:02', 'LUHONG'),
+    ('WR', 'WOOLRICH JAPAN', 'WOOLRICH JAPAN', 'JAP', 'TKY', 'JPY', '', '', 'FOB', '2026-11-11 11:47:22', 'WANGJ'),
+    ('SUP', 'SUP', 'CHAPTER 4 CORP.', 'USA', 'NY', 'USD', '', '', '免费提供', '2026-06-01 14:08:47', 'HELEN'),
+    ('STU', 'STUSSY', 'STUSSY', 'USA', 'NY', 'USD', '', 'T/T', 'FOB CHINA', '2026-04-09 23:16:55', 'HELEN'),
+    ('SSC', 'STOCKHOLM SURFBOARD CLUB', '(SSC) Stockholm Surfboard Club', 'USA', '', 'USD', '', 'T/T', 'FOB CHINA', '2026-04-09 23:16:55', 'TEST1'),
+    ('SS', 'SSENSE', 'SSENSE', 'USA', 'NY', 'USD', '', '', '', '2026-11-09 13:35:28', 'HELEN'),
+    ('SHWRC', '上海沃里奇服饰有限公司', 'Shanghai Woolrich Apparel Co., Ltd', 'CHN', 'SHA', 'RMB', '', '发票开出后30天', '含税+含运费', '2026-11-11 11:53:23', 'WANGJ'),
+    ('PAL', 'PALACE SKATEBOARDS', 'Palace Skateboards', 'LOD', 'LON', 'USD', '', 'T/T', 'EX-WORK', '2026-05-07 13:33:38', 'HELEN'),
+    ('P&Y', 'PAUL & YAKOV', 'PAUL & YAKOV', 'FRA', 'PAR', 'USD', '', '', '', '2026-08-11 11:51:05', 'ALICE'),
+    ('MHL', 'MHL', '', 'JAP', '', 'USD', '', 'T/T', 'FOB CHINA', '2026-04-09 23:16:55', 'TEST1'),
+    ('MC', '牧村', 'Y.MAKIMURA AND CO.. LTD.', 'JAP', 'OSA', 'USD', '', 'T/T', 'FOB', '2026-04-09 23:16:55', 'WANGJ'),
+    ('JYYF', '江阴阳丰', '江阴市阳丰织染有限公司', 'CHN', 'JY', 'RMB', '', '月结60天', '含税+不含运费', '2026-12-06 11:41:06', 'WUCW'),
+    ('JPPPL', '东京事务所', '东京事务所', 'JAP', 'TKY', 'USD', '', 'T/T', 'FOB', '2026-12-01 09:04:43', 'WANGJ'),
+    ('HKPPL', 'PPL TRADING CO., LTD.', 'PPL TRADING CO., LTD.', 'CHN', 'HK', 'USD', '', 'T/T', 'FOB CHINA', '2026-04-09 23:16:55', 'WANGJ'),
+    ('HERNO', 'HERNO', 'HERNO', 'ITA', '', 'USD', '', '', '', '2026-08-03 17:03:34', 'NICOLE'),
+    ('HAPPI', 'GSI EXIM AMERICA., INC', 'GSI EXIM AMERICA., INC', 'NY', '', 'USD', '', 'T/T', 'FOB', '2026-04-09 23:16:55', 'WANGJ'),
+    ('GSI', 'GSI', 'GSI CREOS CORPORATION', 'NY', 'NY', 'USD', '', 'T/T', 'FOB', '2026-04-09 23:16:55', 'JESSICA'),
+    ('FLK', 'FILIPPA K', 'FILIPPA K 指定', 'USA', '', 'USD', '', 'T/T', 'FOB CHINA', '2026-04-09 23:16:55', 'TEST1'),
+    ('DOE', '佳豆', '佳豆国际贸易（上海）有限公司', 'CHN', 'SH', 'RMB', '', '', '', '2026-04-09 23:16:55', 'DAVID'),
+    ('CWT', 'CANOTWAIT', '上海瞰上贸易', 'CHN', 'SH', 'RMB', '', '', '', '2026-04-09 23:16:55', ''),
+    ('CDSH', 'CLEMENT-SH', '客来盟（上海）商贸有限公司', 'CHN', 'SH', 'RMB', '', '', '', '2026-04-09 23:16:55', 'DAVID'),
+    ('CDHK', 'Clement Design (East Asia) Ltd.', '客来盟（东亚）有限公司', 'CHN', 'HK', 'USD', '', '', '', '2026-04-09 23:16:55', 'DAVID'),
+    ('CDFR', 'CLEMENT DESIGN', '客来盟法国', 'FRA', 'NIC', 'EUR', '', 'T/T', 'EX-WORK', '2026-04-09 23:16:55', 'WANGJ'),
+    ('CANIX', 'CANIX', '', 'CHN', '', 'RMB', '', '', '', '2026-04-09 23:16:55', 'GRACE'),
+    ('AWAKE', 'GSI-AWAKENYCIOTHING.', 'GSI-AWAKENYCIOTHING.', 'USA', 'NY', 'USD', '', 'T/T', 'FOB', '2026-04-09 23:16:55', 'HELEN'),
+    ('AL', '由零至壹', '由零至壹(上海)商贸有限公司', 'CHN', 'SHA', 'RMB', '', '发票开出后60天', '含税+含单趟运费', '2026-04-09 23:16:55', 'HELEN'),
+    ('ADSUM', 'ADSUMNYC', '', 'USA', 'NY', 'USD', '', '', '', '2026-04-09 23:16:55', ''),
+    ('ACNE', 'ACNE STUDIOS', 'Acne Studios AB', 'USA', 'SW', 'USD', '', '发票开出后60天', '含税+含运费', '2026-04-09 23:16:55', 'DAVID');

@@ -1,0 +1,57 @@
+server:
+  port: 8080
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      remote-ip-header: X-ERP-Client-IP
+      internal-proxies: '${ERP_TRUSTED_PROXY_PATTERN:127\.0\.0\.1|::1|0:0:0:0:0:0:0:1}'
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: ERP_SESSION
+        http-only: true
+        same-site: lax
+
+spring:
+  session:
+    jdbc:
+      initialize-schema: never
+  application:
+    name: ppl-erp
+  profiles:
+    active: dev
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  mail:
+    port: 587
+    properties:
+      "[mail.smtp.auth]": ${ERP_MAIL_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${ERP_MAIL_STARTTLS:true}
+      "[mail.smtp.starttls.required]": ${ERP_MAIL_STARTTLS:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.ppl.erp.entity
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

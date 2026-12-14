@@ -1,0 +1,143 @@
+:root {
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #18263c;
+  background: #f4f6fa;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  --el-color-primary: #245bda;
+  --el-color-primary-dark-2: #1e4bb4;
+  --el-color-primary-light-3: #527de1;
+  --el-color-primary-light-5: #8aa8ed;
+  --el-color-primary-light-7: #becff7;
+  --el-color-primary-light-8: #dce6fc;
+  --el-color-primary-light-9: #edf3ff;
+  --el-text-color-primary: #18263c;
+  --el-text-color-regular: #394960;
+  --el-text-color-secondary: #5b6b81;
+  --el-text-color-placeholder: #697991;
+  --el-border-radius-base: 6px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid #628bff; outline-offset: 2px; }
+
+.erp-shell {
+  --erp-header-height: 64px;
+  --erp-main-padding-block: 28px;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.erp-shell--sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+
+.erp-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #142139;
+  color: #b7c4da;
+}
+
+.brand {
+  display: flex;
+  flex: 0 0 64px;
+  align-items: center;
+  gap: 11px;
+  height: 64px;
+  padding: 0 21px;
+  border-bottom: 1px solid #2c3850;
+  color: #fff;
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .055em;
+}
+
+.drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon { flex: none; }
+.erp-sidebar .erp-nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-color: #536789 transparent;
+}
+
+.erp-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--erp-header-height);
+  padding: 0 28px;
+  border-bottom: 1px solid #e5eaf2;
+  background: #fff;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: #5b6b81;
+  font-size: 13px;
+}
+
+.breadcrumbs span { white-space: nowrap; }
+.breadcrumbs svg { flex: 0 0 12px; width: 12px; height: 12px; color: #8795a9; }
+.breadcrumbs [aria-current] { overflow: hidden; color: #263750; font-weight: 600; text-overflow: ellipsis; }
+
+.menu-button {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e0e6ef;
+  border-radius: 6px;
+  color: #324565;
+  background: #fff;
+  cursor: pointer;
+}
+
+.menu-button:hover { background: #f4f6fa; }
+.menu-button svg { width: 16px; height: 16px; }
+.sidebar-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  padding-inline: 10px;
+  font: inherit;
+  font-size: 13px;
+}
+.mobile-menu-button { display: none; }
+.erp-main { padding: var(--erp-main-padding-block) 28px; }
+
+@media (max-width: 840px) {
+  .erp-shell {
+    --erp-header-height: 56px;
+    --erp-main-padding-block: 20px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .erp-sidebar { display: none; }
+  .sidebar-toggle { display: none; }
+  .mobile-menu-button { display: grid; }
+  .erp-header { padding: 0 16px; }
+  .breadcrumbs { gap: 6px; }
+  .erp-main { padding-inline: 16px; }
+}
+
+@media (max-height: 540px) {
+  .erp-main:has(> .config-page) { --erp-main-padding-block: 10px; }
+}

@@ -1,0 +1,11 @@
+CREATE TABLE base_processing_category (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    code VARCHAR(16) NOT NULL,
+    description VARCHAR(120) NOT NULL,
+    system_defined BOOLEAN NOT NULL DEFAULT FALSE,
+    special_process BOOLEAN NOT NULL DEFAULT FALSE,
+    disabled BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (id),
+    CONSTRAINT uk_processing_category_code UNIQUE (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

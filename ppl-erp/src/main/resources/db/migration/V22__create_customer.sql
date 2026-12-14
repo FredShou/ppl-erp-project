@@ -1,0 +1,17 @@
+CREATE TABLE base_customer (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    code VARCHAR(32) NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    alternate_name VARCHAR(120) NOT NULL DEFAULT '',
+    country_code VARCHAR(16) NOT NULL DEFAULT '',
+    city VARCHAR(80) NOT NULL DEFAULT '',
+    currency_code VARCHAR(16) NOT NULL DEFAULT '',
+    parent_company VARCHAR(120) NOT NULL DEFAULT '',
+    payment_term VARCHAR(120) NOT NULL DEFAULT '',
+    price_term VARCHAR(120) NOT NULL DEFAULT '',
+    disabled BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    updated_by VARCHAR(120) NOT NULL DEFAULT '',
+    PRIMARY KEY (id),
+    CONSTRAINT uk_customer_code UNIQUE (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type CSSProperties } from 'vue'
 import {
   ElAlert, ElButton, ElForm, ElFormItem, ElInput, ElInputNumber, ElMessage, ElMessageBox,
-  ElOption, ElPagination, ElSelect, ElTable, ElTableColumn, ElTag, vLoading,
+  ElOption, ElPagination, ElSelect, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormInstance, FormRules, TableInstance } from 'element-plus'
 import { Close, CopyDocument, Delete, Download, Rank, Plus, Search } from '@element-plus/icons-vue'
@@ -11,9 +11,10 @@ import type { ActionCode } from '../../api/actionCodes'
 import { standardTimesApi } from '../../api/standardTimes'
 import type { StandardTimeActionForm, StandardTimeConfig, StandardTimeConfigForm, StandardTimeDetail, StandardTimeFilter } from '../../api/standardTimes'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 import { ACTION_ROW_HEIGHT, actionWindow } from './standardTimeWindow'
 
-const filters = reactive<StandardTimeFilter>({ keyword: '', sourceFileName: '', sheetName: '' })
+const filters = reactive<StandardTimeFilter>({ keyword: '', sourceFileName: '', sheetName: '', disabled: false })
 const rows = ref<StandardTimeConfig[]>([])
 function columnWidth(field: 'sourceFileName' | 'sheetName' | 'processName', min: number, max: number) {
   return computed(() => {
@@ -164,7 +165,7 @@ async function loadActionCodes() {
 }
 function cleanFilters() { return { ...filters, keyword: filters.keyword.trim(), sourceFileName: filters.sourceFileName.trim(), sheetName: filters.sheetName.trim() } }
 function applyFilters() { page.value = 1; void loadRows() }
-function resetFilters() { Object.assign(filters, { keyword: '', sourceFileName: '', sheetName: '', disabled: undefined }); applyFilters() }
+function resetFilters() { Object.assign(filters, { keyword: '', sourceFileName: '', sheetName: '', disabled: false }); applyFilters() }
 function changePage(value: number) { page.value = value; void loadRows() }
 function toNumber(value: unknown): number | null { return value === null || value === undefined || value === '' ? null : Number(value) }
 function showNumber(value: number | null | undefined, precision: number) { return value === null || value === undefined ? '' : value.toFixed(precision) }
@@ -359,13 +360,15 @@ async function save() {
   } catch (error) { formError.value = error instanceof Error ? error.message : '保存失败' }
   finally { saving.value = false }
 }
-async function changeRow(remove = false) {
-  const row = statusSource.value
-  if (!row || saving.value) return
+const statusChanging = ref(false)
+async function changeRow(remove = false, target?: StandardTimeConfig) {
+  const row = target ?? statusSource.value
+  if (!row || saving.value || statusChanging.value) return
+  statusChanging.value = true
   const action = remove ? '删除' : row.disabled ? '启用' : '停用'
-  const confirmed = await ElMessageBox.confirm(`确定${action}「${row.processName}」？`, `${action}工序大类`, { type: 'warning', confirmButtonText: action, cancelButtonText: '取消' }).then(() => true, () => false)
-  if (!confirmed) return
   try {
+    const confirmed = await ElMessageBox.confirm(`确定${action}「${row.processName}」？`, `${action}工序大类`, { type: 'warning', confirmButtonText: action, cancelButtonText: '取消' }).then(() => true, () => false)
+    if (!confirmed) return
     if (remove) {
       const index = rows.value.findIndex((item) => item.id === row.id)
       await standardTimesApi.remove(row.id)
@@ -376,6 +379,7 @@ async function changeRow(remove = false) {
     } else await standardTimesApi.setDisabled(row.id, !row.disabled)
     ElMessage.success(`已${action}`); await loadRows()
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : `${action}失败`) }
+  finally { statusChanging.value = false }
 }
 function updateSelection(selection: StandardTimeConfig[]) { selectedRows.value = selection }
 async function deleteSelected() {
@@ -420,9 +424,9 @@ async function exportRows() {
       <div class="config-panel list-panel">
         <ElForm class="filters" :inline="true" @submit.prevent="applyFilters"><ElFormItem label="关键词"><ElInput v-model="filters.keyword" placeholder="文件名、Sheet 或工序" clearable/></ElFormItem><ElFormItem label="来源文件"><ElInput v-model="filters.sourceFileName" clearable/></ElFormItem><ElFormItem label="Sheet"><ElInput v-model="filters.sheetName" clearable/></ElFormItem><ElFormItem label="状态"><ElSelect v-model="filters.disabled" placeholder="全部状态" clearable :value-on-clear="undefined"><ElOption label="已启用" :value="false"/><ElOption label="已停用" :value="true"/></ElSelect></ElFormItem><ElButton :icon="Search" type="primary" native-type="submit">查询</ElButton><ElButton @click="resetFilters">重置</ElButton></ElForm>
         <div class="table-toolbar"><h2>文件 / Sheet / 工序标准工时</h2><div class="toolbar-actions"><span v-if="selectedRows.length" class="selection-count">已选 {{selectedRows.length}} 项</span><ElButton v-if="writable" type="danger" plain :disabled="!selectedRows.length" :loading="deletingSelected" @click="deleteSelected">批量删除</ElButton><ElButton :icon="Download" :loading="exporting" :disabled="!total" @click="exportRows">导出 CSV</ElButton></div></div>
-        <div class="table-area"><ElAlert v-if="loadError" type="error" :title="loadError" :closable="false" show-icon/><ElTable v-else ref="listTable" v-loading="loading || deletingSelected" :data="rows" row-key="id" height="100%" table-layout="fixed" empty-text="暂无记录" highlight-current-row :current-row-key="selectedId" @selection-change="updateSelection" @row-click="(row) => selectRow(row as StandardTimeConfig)"><ElTableColumn v-if="writable" type="selection" width="44" reserve-selection/><ElTableColumn prop="sourceFileName" label="工序" :width="processWidth" show-overflow-tooltip/><ElTableColumn prop="sheetName" label="大类" :width="categoryWidth" show-overflow-tooltip/><ElTableColumn label="工序标准工时" :min-width="nameWidth" class-name="process-name-cell"><template #default="{row}"><span v-if="row.variantNo > 1" class="variant">版本 {{row.variantNo}}</span>{{row.processName}}</template></ElTableColumn><ElTableColumn label="净作业时间" min-width="112" align="right"><template #default="{ row }">{{ Number(row.totalTmu).toFixed(2) }}</template></ElTableColumn>
+        <div class="table-area"><ElAlert v-if="loadError" type="error" :title="loadError" :closable="false" show-icon/><ElTable v-else ref="listTable" v-loading="loading || deletingSelected" :data="rows" row-key="id" height="100%" table-layout="fixed" empty-text="暂无记录" highlight-current-row :current-row-key="selectedId" @selection-change="updateSelection" @row-click="(row) => selectRow(row as StandardTimeConfig)" @row-dblclick="(row) => selectRow(row as StandardTimeConfig)"><ElTableColumn v-if="writable" type="selection" width="44" reserve-selection/><ElTableColumn prop="sourceFileName" label="工序" :width="processWidth" show-overflow-tooltip/><ElTableColumn prop="sheetName" label="大类" :width="categoryWidth" show-overflow-tooltip/><ElTableColumn label="工序标准工时" :min-width="nameWidth" class-name="process-name-cell"><template #default="{row}"><span v-if="row.variantNo > 1" class="variant">版本 {{row.variantNo}}</span>{{row.processName}}</template></ElTableColumn><ElTableColumn label="净作业时间" min-width="112" align="right"><template #default="{ row }">{{ Number(row.totalTmu).toFixed(2) }}</template></ElTableColumn>
           <ElTableColumn label="标准作业时间（秒）" min-width="126" align="right"><template #default="{ row }">{{ Number(row.weightedTmu).toFixed(2) }}</template></ElTableColumn>
-          <ElTableColumn label="标准作业时间（分）" min-width="126" align="right"><template #default="{ row }">{{ Number(row.standardMinutes).toFixed(4) }}</template></ElTableColumn><ElTableColumn label="状态" width="70"><template #default="{row}"><ElTag size="small" :type="row.disabled?'info':'success'">{{row.disabled?'已停用':'已启用'}}</ElTag></template></ElTableColumn></ElTable></div>
+          <ElTableColumn label="标准作业时间（分）" min-width="126" align="right"><template #default="{ row }">{{ Number(row.standardMinutes).toFixed(4) }}</template></ElTableColumn><ElTableColumn label="状态" width="84" align="center"><template #default="{row}"><StatusSwitch :model-value="!row.disabled" :disabled="!writable || saving || statusChanging" @change="changeRow(false, row as StandardTimeConfig)"/></template></ElTableColumn><ElTableColumn label="操作" width="76" fixed="right" align="center"><template #default="{row}"><ElButton link type="primary" @click.stop="selectRow(row as StandardTimeConfig)">详情</ElButton></template></ElTableColumn></ElTable></div>
         <footer class="table-footer"><ElPagination :current-page="page" :page-size="size" :total="total" layout="total,prev,pager,next" background @update:current-page="changePage"/></footer>
       </div>
 
@@ -438,8 +442,8 @@ async function exportRows() {
             </div>
             <div class="detail-actions">
               <ElButton class="close-detail" link :icon="Close" title="关闭详情" aria-label="关闭详情" @click="closeDetail"/>
-              <ElTag v-if="mode === 'view' && statusSource" size="small" :type="statusSource.disabled ? 'info' : 'success'">{{ statusSource.disabled ? '已停用' : '已启用' }}</ElTag>
-              <template v-if="mode === 'view' && writable"><ElButton @click="changeRow()">{{ statusSource?.disabled ? '启用' : '停用' }}</ElButton><ElButton type="danger" plain @click="changeRow(true)">删除</ElButton></template>
+              <StatusSwitch v-if="mode === 'view' && statusSource" :model-value="!statusSource.disabled" :disabled="!writable || saving || statusChanging" @change="changeRow()"/>
+              <ElButton v-if="mode === 'view' && writable" type="danger" plain @click="changeRow(true)">删除</ElButton>
             </div>
           </div>
           <ElAlert v-if="formError" class="form-error" type="error" :title="formError" :closable="false" show-icon/>

@@ -2,7 +2,7 @@
 import { reactive } from 'vue'
 import {
   ElAlert, ElButton, ElDatePicker, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag, vLoading,
+  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -11,8 +11,9 @@ import { currenciesApi } from '../../api/currencies'
 import type { Currency, CurrencyFields } from '../../api/currencies'
 import { useBaseConfig } from './useBaseConfig'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 
-const filters = reactive<BaseConfigFilter>({ keyword: '' })
+const filters = reactive<BaseConfigFilter>({ keyword: '', disabled: false })
 const emptyFields: CurrencyFields = { code: '', name: '', hasCent: false, exchangeRate: '', exchangeDate: '' }
 const fields = reactive<CurrencyFields>({ ...emptyFields })
 const rules: FormRules<CurrencyFields> = {
@@ -53,7 +54,7 @@ const {
 })
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -99,6 +100,8 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="货币列表"
+        
+          @row-dblclick="(row) => openEditor(row as Currency)"
         >
           <ElTableColumn prop="code" label="代码" min-width="76" show-overflow-tooltip>
             <template #default="{ row }"><span class="record-code">{{ row.code }}</span></template>
@@ -109,23 +112,22 @@ function resetFilters() {
           </ElTableColumn>
           <ElTableColumn prop="exchangeRate" label="汇率" min-width="112" align="right" show-overflow-tooltip />
           <ElTableColumn prop="exchangeDate" label="兑换日期" width="114" />
-          <ElTableColumn label="状态" width="94">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElTag size="small" :type="row.disabled ? 'info' : 'success'" effect="light">
-                {{ row.disabled ? '已停用' : '已启用' }}
-              </ElTag>
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('currencies') || actionInProgress"
+                @change="changeRow(row as Currency)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="最后修改日期" width="168">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('currencies')" label="操作" width="156">
+          <ElTableColumn label="操作" :width="canWrite('currencies') ? 116 : 76">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as Currency)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as Currency)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as Currency, true)">
+              <ElButton link type="primary" @click="openEditor(row as Currency)">详情</ElButton>
+              <ElButton v-if="canWrite('currencies')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as Currency, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -149,7 +151,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增货币' : '编辑货币'"
+      :title="editingId === undefined ? '新增货币' : canWrite('currencies') ? '编辑货币' : '货币详情'"
       width="min(520px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -157,7 +159,7 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('currencies'))" @submit.prevent="(editingId === undefined || canWrite('currencies')) && save()">
         <div class="form-grid">
           <ElFormItem label="代码" prop="code">
             <ElInput v-model.trim="fields.code" maxlength="3" />
@@ -181,8 +183,8 @@ function resetFilters() {
           </ElFormItem>
         </div>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('currencies') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('currencies')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

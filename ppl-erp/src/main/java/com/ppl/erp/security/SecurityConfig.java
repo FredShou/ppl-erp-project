@@ -71,7 +71,7 @@ public class SecurityConfig {
                     auth.requestMatchers("/api/base-config/business-partners/**")
                             .hasAnyAuthority(partnerWrite.toArray(String[]::new));
                     for (Permissions.Module module : Permissions.MODULES) {
-                        String path = "/api/base-config/" + module.key() + "/**";
+                        String path = module.apiPath();
                         auth.requestMatchers(HttpMethod.GET, path)
                                 .hasAnyAuthority(Permissions.ADMIN, module.read(), module.write());
                         auth.requestMatchers(path).hasAnyAuthority(Permissions.ADMIN, module.write());

@@ -42,10 +42,17 @@
 .security-items button:hover { background: #f4f7fc; }
 .security-items button[aria-pressed=true] { background: #eaf1ff; color: #194cbd; }
 .security-items small { display: block; margin-top: 3px; color: #52657e; }
-.security-item-name { overflow-wrap: anywhere; min-width: 0; }
+.security-item-name { flex: 1; overflow-wrap: anywhere; min-width: 0; }
+.security-item-tags { display: inline-flex; flex: none; align-items: center; gap: 6px; }
 .security-pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 .security-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
 .security-note { color: #52657e; font-size: 13px; margin: 0 0 12px; }
+.permission-node { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.permission-node--section { font-weight: 700; color: #16243a; }
+.permission-node--group { font-weight: 600; color: #283d5c; }
+.permission-node-icon { width: 15px; height: 15px; flex: 0 0 15px; color: #647896; }
+:deep(.permission-row--section) { background: #f2f5fa; }
+:deep(.permission-row--group) { background: #f8fafd; }
 @media (max-width: 750px) {
   .security-layout { grid-template-columns: minmax(0, 1fr); }
   .security-items { max-height: 260px; overflow-y: auto; }

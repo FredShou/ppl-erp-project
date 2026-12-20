@@ -5,8 +5,9 @@ import './style.css'
 import App from './App.vue'
 import { canAdmin, endInvalidSession, identity, refreshIdentity } from './auth'
 import { ApiError, handleUnauthorized, request } from './api/http'
-import { canReadSetting, partnerLegacyRoutes, settingsGroups } from './settings'
+import { businessGroups, canReadSetting, partnerLegacyRoutes, settingsGroups } from './settings'
 
+const businessRoutes = businessGroups.flatMap(({ routes }) => routes)
 const settingsRoutes = settingsGroups.flatMap(({ routes }) => routes)
 
 const router = createRouter({
@@ -18,6 +19,7 @@ const router = createRouter({
       component: () => import('./views/ChangePassword.vue'),
     },
     { path: '/', name: 'home', meta: { title: '工作台' }, component: () => import('./views/WorkspaceHome.vue') },
+    ...businessRoutes,
     ...settingsRoutes,
     ...partnerLegacyRoutes,
     {
@@ -38,7 +40,7 @@ router.beforeEach(async (to) => {
     return { name: 'home' }
   }
   if (to.name === 'home') {
-    const firstModule = settingsRoutes.find(({ meta }) => meta.permission && canReadSetting(meta.permission))
+    const firstModule = [...businessRoutes, ...settingsRoutes].find(({ meta }) => meta.permission && canReadSetting(meta.permission))
     if (firstModule) return firstModule.path
   }
   return true

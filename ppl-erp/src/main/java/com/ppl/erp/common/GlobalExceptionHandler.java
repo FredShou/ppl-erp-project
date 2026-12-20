@@ -24,6 +24,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return R.fail(ex.getCode(), ex.getMessage());
     }
 
+    @ExceptionHandler(SampleOrderConflictException.class)
+    public ResponseEntity<R<com.ppl.erp.vo.SampleOrderConflictVO>> handleSampleOrderConflict(SampleOrderConflictException ex) {
+        log.warn("样板单并发修改冲突: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(R.fail(HttpStatus.CONFLICT.value(), ex.getMessage(), ex.getConflict()));
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<R<Void>> handleDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(R.fail(403, ex.getMessage()));

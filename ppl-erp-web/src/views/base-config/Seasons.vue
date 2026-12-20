@@ -2,7 +2,7 @@
 import { reactive } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, ElCheckbox, vLoading,
+  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -10,9 +10,10 @@ import type { BaseConfigFilter } from '../../api/baseConfig'
 import { seasonsApi } from '../../api/seasons'
 import type { Season } from '../../api/seasons'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 import { useBaseConfig } from './useBaseConfig'
 
-const filters = reactive<BaseConfigFilter>({ keyword: '' })
+const filters = reactive<BaseConfigFilter>({ keyword: '', disabled: false })
 const fields = reactive({ code: '', disabled: false })
 const rules: FormRules<typeof fields> = { code: [{ required: true, message: '请输入季节', trigger: 'blur' }, { pattern: /^[A-Za-z0-9][A-Za-z0-9 _-]{0,15}$/, message: '季节格式不正确', trigger: 'blur' }] }
 
@@ -32,7 +33,7 @@ const {
 
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -78,23 +79,26 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="季节列表"
+        
+          @row-dblclick="(row) => openEditor(row as Season)"
         >
           <ElTableColumn prop="code" label="代码" min-width="76" show-overflow-tooltip />
-                    <ElTableColumn label="禁止" width="78" align="center">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElCheckbox :model-value="row.disabled" :aria-label="row.disabled ? '已禁止' : '未禁止'" disabled />
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('seasons') || actionInProgress"
+                @change="changeRow(row as Season)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="最后修改日期" width="168">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('seasons')" label="操作" width="156">
+          <ElTableColumn label="操作" :width="canWrite('seasons') ? 116 : 76">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as Season)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as Season)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as Season, true)">
+              <ElButton link type="primary" @click="openEditor(row as Season)">详情</ElButton>
+              <ElButton v-if="canWrite('seasons')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as Season, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -118,7 +122,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增季节' : '编辑季节'"
+      :title="editingId === undefined ? '新增季节' : canWrite('seasons') ? '编辑季节' : '季节详情'"
       width="min(520px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -126,7 +130,7 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('seasons'))" @submit.prevent="(editingId === undefined || canWrite('seasons')) && save()">
         <ElFormItem label="代码" prop="code">
           <ElInput v-model.trim="fields.code" maxlength="16" />
         </ElFormItem>
@@ -136,8 +140,8 @@ function resetFilters() {
           </ElFormItem>
         </div>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('seasons') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('seasons')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

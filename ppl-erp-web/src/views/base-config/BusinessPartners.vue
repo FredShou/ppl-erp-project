@@ -17,10 +17,14 @@ import PartnerRoleFieldsForm from './PartnerRoleFields.vue'
 import { useBaseConfig } from './useBaseConfig'
 
 const route = useRoute()
-const readableKinds = computed(() => partnerKinds.filter(({ module }) => canRead(module)))
-const writableKinds = computed(() => partnerKinds.filter(({ module }) => canWrite(module)))
+const visibleKinds = partnerKinds.filter(({ key }) => key !== 'BANK')
+const readableKinds = computed(() => visibleKinds.filter(({ module }) => canRead(module)))
+const writableKinds = computed(() => visibleKinds.filter(({ module }) => canWrite(module)))
+function visibleRoles<T extends { kind: PartnerKind }>(roles: T[]) {
+  return roles.filter(({ kind }) => kind !== 'BANK')
+}
 const getLinkedKind = () => readableKinds.value.find(({ key }) => key === route.query.kind)?.key
-const filters = reactive<PartnerFilter>({ keyword: '', kind: getLinkedKind() })
+const filters = reactive<PartnerFilter>({ keyword: '', kind: getLinkedKind(), disabled: false })
 
 const companyFields = [
   { key: 'code', label: '代码', limit: 32 },
@@ -56,7 +60,8 @@ const roleForm = ref(emptyRole())
 const addingRole = ref(false)
 const roleBusy = ref(false)
 const roleError = ref('')
-const selectedRole = computed(() => detail.value?.roles.find(({ kind }) => kind === roleForm.value.kind))
+const detailRoles = computed(() => visibleRoles(detail.value?.roles ?? []))
+const selectedRole = computed(() => detailRoles.value.find(({ kind }) => kind === roleForm.value.kind))
 const availableKinds = computed(() => writableKinds.value.filter(({ key }) =>
   !detail.value?.roles.some(({ kind }) => kind === key),
 ))
@@ -86,7 +91,7 @@ watch(() => route.query.kind, () => {
 })
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', kind: undefined, disabled: undefined })
+  Object.assign(filters, { keyword: '', kind: undefined, disabled: false })
   applyFilters()
 }
 
@@ -102,7 +107,7 @@ async function openPartner(row: BusinessPartner) {
   try {
     detail.value = await businessPartnersApi.detail(row.id)
     editorTab.value = 'company'
-    selectRole(detail.value.roles.find(({ kind }) => kind === filters.kind)?.kind ?? detail.value.roles[0]?.kind)
+    selectRole(detailRoles.value.find(({ kind }) => kind === filters.kind)?.kind ?? detailRoles.value[0]?.kind)
     openEditor(row)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '单位资料加载失败')
@@ -114,7 +119,7 @@ async function openPartner(row: BusinessPartner) {
 function selectRole(kind?: PartnerKind) {
   addingRole.value = false
   roleError.value = ''
-  const role = detail.value?.roles.find((item) => item.kind === kind)
+  const role = detailRoles.value.find((item) => item.kind === kind)
   roleForm.value = role ? { ...role } : emptyRole()
 }
 
@@ -162,7 +167,7 @@ async function removeRole() {
       editorOpen.value = false
     } else {
       detail.value = await businessPartnersApi.detail(id)
-      selectRole(detail.value.roles[0]?.kind)
+      selectRole(detailRoles.value[0]?.kind)
     }
     ElMessage.success('身份已删除')
     await loadRows()
@@ -209,7 +214,7 @@ async function importFiles() {
 }
 
 function roleLabels(row: BusinessPartner) {
-  return row.roles.map((role) => `${partnerKind(role.kind).label}${role.disabled ? '（已停用）' : ''}`).join('、')
+  return visibleRoles(row.roles).map((role) => `${partnerKind(role.kind).label}${role.disabled ? '（已停用）' : ''}`).join('、')
 }
 
 function audit(at: string, by: string) {
@@ -259,18 +264,21 @@ function audit(at: string, by: string) {
       <div ref="tableArea" class="table-area">
         <ElAlert v-if="loadError" type="error" :title="loadError" :closable="false" show-icon class="feedback" />
         <ElTable v-else v-loading="loading" :data="rows" row-key="id" table-layout="fixed"
-                 empty-text="暂无符合条件的单位" aria-label="往来单位列表">
+                 empty-text="暂无符合条件的单位" aria-label="往来单位列表"
+                 @row-dblclick="(row) => openPartner(row as BusinessPartner)">
           <ElTableColumn prop="code" label="代码" width="100" show-overflow-tooltip />
           <ElTableColumn prop="name" label="名称" min-width="165" show-overflow-tooltip />
           <ElTableColumn prop="alternateName" label="名称(2)" min-width="165" show-overflow-tooltip />
           <ElTableColumn label="身份" min-width="245" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="role-tags" :title="roleLabels(row as BusinessPartner)" :aria-label="roleLabels(row as BusinessPartner)">
-                <ElTag v-for="role in row.roles.slice(0, 3)" :key="role.kind" size="small"
+                <ElTag v-for="role in visibleRoles((row as BusinessPartner).roles).slice(0, 3)" :key="role.kind" size="small"
                        :type="role.disabled ? 'info' : 'primary'" :effect="role.disabled ? 'plain' : 'light'">
                   {{ partnerKind(role.kind).label }}{{ role.disabled ? ' · 停用' : '' }}
                 </ElTag>
-                <ElTag v-if="row.roles.length > 3" size="small" type="info" effect="plain">+{{ row.roles.length - 3 }}</ElTag>
+                <ElTag v-if="visibleRoles((row as BusinessPartner).roles).length > 3" size="small" type="info" effect="plain">
+                  +{{ visibleRoles((row as BusinessPartner).roles).length - 3 }}
+                </ElTag>
               </span>
             </template>
           </ElTableColumn>
@@ -330,7 +338,7 @@ function audit(at: string, by: string) {
             <ElSelect :model-value="selectedRole?.kind && !addingRole ? selectedRole.kind : undefined"
                       aria-label="选择现有身份" placeholder="选择现有身份" :disabled="roleBusy"
                       @update:model-value="selectRole($event)">
-              <ElOption v-for="role in detail.roles" :key="role.kind" :value="role.kind"
+              <ElOption v-for="role in detailRoles" :key="role.kind" :value="role.kind"
                         :label="partnerKind(role.kind).label + (role.disabled ? '（已停用）' : '')" />
             </ElSelect>
             <ElButton v-if="availableKinds.length && !addingRole" :icon="Plus" :disabled="roleBusy" @click="startRole">
@@ -354,7 +362,7 @@ function audit(at: string, by: string) {
             </p>
             <div v-if="canEditRole || addingRole" class="editor-actions role-actions">
               <ElButton v-if="!addingRole" type="danger" plain :disabled="roleBusy" @click="removeRole">删除身份</ElButton>
-              <ElButton v-else :disabled="roleBusy" @click="selectRole(detail.roles[0]?.kind)">取消</ElButton>
+              <ElButton v-else :disabled="roleBusy" @click="selectRole(detailRoles[0]?.kind)">取消</ElButton>
               <ElButton type="primary" native-type="submit" :disabled="!roleForm.kind" :loading="roleBusy">保存身份</ElButton>
             </div>
           </ElForm>

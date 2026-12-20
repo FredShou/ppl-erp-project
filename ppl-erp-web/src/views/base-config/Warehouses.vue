@@ -2,7 +2,7 @@
 import { reactive } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag, vLoading,
+  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -10,9 +10,10 @@ import type { BaseConfigFilter } from '../../api/baseConfig'
 import { warehousesApi } from '../../api/warehouses'
 import type { Warehouse } from '../../api/warehouses'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 import { useBaseConfig } from './useBaseConfig'
 
-const filters = reactive<BaseConfigFilter>({ keyword: '' })
+const filters = reactive<BaseConfigFilter>({ keyword: '', disabled: false })
 const fields = reactive({ code: '', name: '', factory: '', city: '', warehouseManaged: false })
 const rules: FormRules<typeof fields> = {
   code: [{ required: true, whitespace: true, message: '请输入代码', trigger: 'blur' }],
@@ -42,7 +43,7 @@ const {
 })
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -88,16 +89,20 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="仓库列表"
+        
+          @row-dblclick="(row) => openEditor(row as Warehouse)"
         >
           <ElTableColumn prop="code" label="代码" width="90" show-overflow-tooltip />
           <ElTableColumn prop="name" label="名称" min-width="180" show-overflow-tooltip />
           <ElTableColumn prop="factory" label="工厂" min-width="92" show-overflow-tooltip />
           <ElTableColumn prop="city" label="城市" min-width="92" show-overflow-tooltip />
-          <ElTableColumn label="状态" width="94">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElTag size="small" :type="row.disabled ? 'info' : 'success'" effect="light">
-                {{ row.disabled ? '已停用' : '已启用' }}
-              </ElTag>
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('warehouses') || actionInProgress"
+                @change="changeRow(row as Warehouse)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="仓库管理" width="96">
@@ -106,13 +111,10 @@ function resetFilters() {
           <ElTableColumn label="最后修改日期" width="168">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('warehouses')" label="操作" width="156">
+          <ElTableColumn label="操作" :width="canWrite('warehouses') ? 116 : 76">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as Warehouse)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as Warehouse)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as Warehouse, true)">
+              <ElButton link type="primary" @click="openEditor(row as Warehouse)">详情</ElButton>
+              <ElButton v-if="canWrite('warehouses')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as Warehouse, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -136,7 +138,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增仓库' : '编辑仓库'"
+      :title="editingId === undefined ? '新增仓库' : canWrite('warehouses') ? '编辑仓库' : '仓库详情'"
       width="min(520px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -144,7 +146,7 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('warehouses'))" @submit.prevent="(editingId === undefined || canWrite('warehouses')) && save()">
         <ElFormItem label="代码" prop="code">
           <ElInput v-model.trim="fields.code" maxlength="32" />
         </ElFormItem>
@@ -161,8 +163,8 @@ function resetFilters() {
           <ElSwitch v-model="fields.warehouseManaged" active-text="是" inactive-text="否" />
         </ElFormItem>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('warehouses') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('warehouses')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

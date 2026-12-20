@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ElButton, ElCheckbox, ElTag } from 'element-plus'
+import { ElButton, ElCheckbox } from 'element-plus'
 import type { ActionCode } from '../../api/actionCodes'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 
 const props = defineProps<{
   rows: ActionCode[]
@@ -70,7 +71,7 @@ function formatDecimal(value: string | null, fractionDigits: number) {
       <col style="width: 10%">
       <col>
       <col style="width: 6%">
-      <col v-if="writable" style="width: 9%">
+      <col :style="{ width: writable ? '9%' : '6%' }">
     </colgroup>
     <thead>
       <tr>
@@ -94,12 +95,12 @@ function formatDecimal(value: string | null, fractionDigits: number) {
         <th scope="col">动素</th>
         <th scope="col">应用范围举例说明</th>
         <th scope="col">状态</th>
-        <th v-if="writable" scope="col">操作</th>
+        <th scope="col">操作</th>
       </tr>
     </thead>
     <tbody>
-      <tr v-for="(row, index) in rows" :key="row.id" :class="'group-' + row.actionGroup.split('.')[0]">
-        <td v-if="writable" class="select-cell">
+      <tr v-for="(row, index) in rows" :key="row.id" :class="'group-' + row.actionGroup.split('.')[0]" @dblclick="emit('edit', row)">
+        <td v-if="writable" class="select-cell" @dblclick.stop>
           <div class="sheet-content">
             <ElCheckbox :aria-label="`选择 ${row.code}`" :model-value="selection.has(row.id)" @change="emit('select', row.id, $event === true)" />
           </div>
@@ -116,12 +117,15 @@ function formatDecimal(value: string | null, fractionDigits: number) {
         <td class="sheet-data time-cell" data-label="min"><div class="sheet-content">{{ formatDecimal(row.minutes, 2) }}</div></td>
         <td class="sheet-data" data-label="动素"><div class="sheet-content">{{ row.motionElements }}</div></td>
         <td class="text-cell" data-label="应用范围举例说明"><div class="sheet-content">{{ row.applicationScope }}</div></td>
-        <td data-label="状态"><div class="sheet-content"><ElTag size="small" :type="row.disabled ? 'info' : 'success'">{{ row.disabled ? '已停用' : '已启用' }}</ElTag></div></td>
-        <td v-if="writable" class="actions-cell" data-label="操作">
+        <td data-label="状态">
+          <div class="sheet-content">
+            <StatusSwitch :model-value="!row.disabled" :disabled="!writable" @change="emit('status', row)" />
+          </div>
+        </td>
+        <td class="actions-cell" data-label="操作">
           <div class="sheet-content row-actions">
-            <ElButton link type="primary" @click="emit('edit', row)">编辑</ElButton>
-            <ElButton link type="primary" @click="emit('status', row)">{{ row.disabled ? '启用' : '停用' }}</ElButton>
-            <ElButton link type="danger" @click="emit('remove', row)">删除</ElButton>
+            <ElButton link type="primary" @click="emit('edit', row)">详情</ElButton>
+            <ElButton v-if="writable" link type="danger" @click.stop="emit('remove', row)" @dblclick.stop>删除</ElButton>
           </div>
         </td>
       </tr>
@@ -140,7 +144,7 @@ function formatDecimal(value: string | null, fractionDigits: number) {
 }
 th, td { border: 1px solid #8b8884; padding: 0; text-align: center; }
 th { padding: 5px 3px; background: #f8cdac; }
-tbody tr { height: 36px; }
+tbody tr { height: 36px; cursor: pointer; }
 .sheet-content { padding: 5px 4px; white-space: pre-line; }
 .text-cell { text-align: left; }
 .category-cell { background: #fadbdf; font-size: 18px; font-weight: 700; }

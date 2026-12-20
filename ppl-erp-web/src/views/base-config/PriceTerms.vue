@@ -2,7 +2,7 @@
 import { reactive } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElTable, ElTableColumn, ElTag, vLoading,
+  ElPagination, ElSelect, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -10,9 +10,10 @@ import type { BaseConfigFilter } from '../../api/baseConfig'
 import { priceTermsApi } from '../../api/priceTerms'
 import type { PriceTerm } from '../../api/priceTerms'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 import { useBaseConfig } from './useBaseConfig'
 
-const filters = reactive<BaseConfigFilter>({ keyword: '' })
+const filters = reactive<BaseConfigFilter>({ keyword: '', disabled: false })
 const fields = reactive({ description: '' })
 const rules: FormRules<typeof fields> = {
   description: [{ required: true, whitespace: true, message: '请输入描述', trigger: 'blur' }],
@@ -37,7 +38,7 @@ const {
 })
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -83,25 +84,26 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="价格条款列表"
+        
+          @row-dblclick="(row) => openEditor(row as PriceTerm)"
         >
           <ElTableColumn prop="description" label="描述" min-width="180" show-overflow-tooltip />
-          <ElTableColumn label="状态" width="94">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElTag size="small" :type="row.disabled ? 'info' : 'success'" effect="light">
-                {{ row.disabled ? '已停用' : '已启用' }}
-              </ElTag>
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('price-terms') || actionInProgress"
+                @change="changeRow(row as PriceTerm)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="最后修改日期" width="168">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('price-terms')" label="操作" width="156">
+          <ElTableColumn label="操作" :width="canWrite('price-terms') ? 116 : 76">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as PriceTerm)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as PriceTerm)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as PriceTerm, true)">
+              <ElButton link type="primary" @click="openEditor(row as PriceTerm)">详情</ElButton>
+              <ElButton v-if="canWrite('price-terms')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as PriceTerm, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -125,7 +127,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增价格条款' : '编辑价格条款'"
+      :title="editingId === undefined ? '新增价格条款' : canWrite('price-terms') ? '编辑价格条款' : '价格条款详情'"
       width="min(520px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -133,13 +135,13 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('price-terms'))" @submit.prevent="(editingId === undefined || canWrite('price-terms')) && save()">
         <ElFormItem label="描述" prop="description">
           <ElInput v-model.trim="fields.description" maxlength="120" />
         </ElFormItem>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('price-terms') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('price-terms')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

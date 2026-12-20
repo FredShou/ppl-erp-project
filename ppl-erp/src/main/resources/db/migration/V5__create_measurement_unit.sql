@@ -1,14 +1,14 @@
 CREATE TABLE base_measurement_unit (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    code VARCHAR(16) NOT NULL,
-    name VARCHAR(120) NOT NULL,
-    unit_type VARCHAR(12) NOT NULL,
-    base_unit BOOLEAN NOT NULL,
-    ratio DECIMAL(18,6) NOT NULL,
-    minor_unit_id BIGINT NULL,
-    display_format BOOLEAN NOT NULL DEFAULT FALSE,
-    disabled BOOLEAN NOT NULL DEFAULT FALSE,
-    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    code VARCHAR(16) NOT NULL COMMENT '计量单位代码',
+    name VARCHAR(120) NOT NULL COMMENT '计量单位名称',
+    unit_type VARCHAR(12) NOT NULL COMMENT '单位类型：QTY=数量, LENGTH=长度, AREA=面积, VOLUME=体积, WEIGHT=重量',
+    base_unit BOOLEAN NOT NULL COMMENT '是否为基本单位',
+    ratio DECIMAL(18,6) NOT NULL COMMENT '换算比率（相对下级单位）',
+    minor_unit_id BIGINT NULL COMMENT '换算下级单位 ID（关联 base_measurement_unit.id）',
+    display_format BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否启用显示格式',
+    disabled BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否停用',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
     PRIMARY KEY (id),
     CONSTRAINT uk_measurement_unit_code UNIQUE (code),
     UNIQUE KEY uk_measurement_unit_id_type (id, unit_type),
@@ -19,4 +19,4 @@ CREATE TABLE base_measurement_unit (
         (base_unit = TRUE AND ratio = 1 AND minor_unit_id IS NULL)
         OR (base_unit = FALSE AND ratio > 0 AND minor_unit_id IS NOT NULL)
     )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='计量单位基础信息表';

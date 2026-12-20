@@ -2,7 +2,7 @@
 import { reactive } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput,
-  ElOption, ElPagination, ElSelect, ElTable, ElTableColumn, ElTag, vLoading,
+  ElOption, ElPagination, ElSelect, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -10,8 +10,9 @@ import { countryRegionsApi } from '../../api/countryRegions'
 import type { CountryRegion, CountryRegionFields, CountryRegionFilter } from '../../api/countryRegions'
 import { useBaseConfig } from './useBaseConfig'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 
-const filters = reactive<CountryRegionFilter>({ keyword: '', region: '' })
+const filters = reactive<CountryRegionFilter>({ keyword: '', region: '', disabled: false })
 const fields = reactive<CountryRegionFields>({ code: '', name: '', region: '', countryCode: '' })
 const rules: FormRules<CountryRegionFields> = {
   code: [{ required: true, whitespace: true, message: '请输入代码', trigger: 'blur' }],
@@ -43,7 +44,7 @@ const {
 })
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', region: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', region: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -92,6 +93,8 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="国家/地区列表"
+        
+          @row-dblclick="(row) => openEditor(row as CountryRegion)"
         >
           <ElTableColumn prop="code" label="代码" min-width="100" show-overflow-tooltip>
             <template #default="{ row }"><span class="record-code">{{ row.code }}</span></template>
@@ -103,23 +106,22 @@ function resetFilters() {
           <ElTableColumn prop="countryCode" label="国家代码" min-width="108" show-overflow-tooltip>
             <template #default="{ row }">{{ row.countryCode || '—' }}</template>
           </ElTableColumn>
-          <ElTableColumn label="状态" width="94">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElTag size="small" :type="row.disabled ? 'info' : 'success'" effect="light">
-                {{ row.disabled ? '已停用' : '已启用' }}
-              </ElTag>
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('country-regions') || actionInProgress"
+                @change="changeRow(row as CountryRegion)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="最后修改日期" width="180">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('country-regions')" label="操作" width="170">
+          <ElTableColumn label="操作" :width="canWrite('country-regions') ? 116 : 76">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as CountryRegion)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as CountryRegion)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as CountryRegion, true)">
+              <ElButton link type="primary" @click="openEditor(row as CountryRegion)">详情</ElButton>
+              <ElButton v-if="canWrite('country-regions')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as CountryRegion, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -143,7 +145,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增国家/地区' : '编辑国家/地区'"
+      :title="editingId === undefined ? '新增国家/地区' : canWrite('country-regions') ? '编辑国家/地区' : '国家/地区详情'"
       width="min(520px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -151,7 +153,7 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('country-regions'))" @submit.prevent="(editingId === undefined || canWrite('country-regions')) && save()">
         <div class="form-grid">
           <ElFormItem label="代码" prop="code">
             <ElInput v-model="fields.code" maxlength="32" />
@@ -167,8 +169,8 @@ function resetFilters() {
           </ElFormItem>
         </div>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('country-regions') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('country-regions')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

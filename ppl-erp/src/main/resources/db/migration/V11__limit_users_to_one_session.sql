@@ -1,4 +1,4 @@
-ALTER TABLE erp_user ADD COLUMN active_session_id CHAR(36) UNIQUE;
+ALTER TABLE erp_user ADD COLUMN active_session_id CHAR(36) UNIQUE COMMENT '当前唯一活跃会话 ID';
 
 UPDATE erp_user u
 JOIN (

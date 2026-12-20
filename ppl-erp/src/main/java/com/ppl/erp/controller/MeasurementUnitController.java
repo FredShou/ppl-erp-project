@@ -49,9 +49,9 @@ public class MeasurementUnitController {
         return R.ok(service.list(filter, page, size));
     }
 
-    @Operation(summary = "查询同类型的小数单位选项")
+    @Operation(summary = "查询度量单位选项（可按单位类型筛选）")
     @GetMapping("/options")
-    public R<List<MeasurementUnitOption>> options(@RequestParam MeasurementUnitType unitType) {
+    public R<List<MeasurementUnitOption>> options(@RequestParam(required = false) MeasurementUnitType unitType) {
         return R.ok(service.options(unitType));
     }
 

@@ -45,6 +45,15 @@ export interface NamedEntry {
   name: string
   description: string
   memberCount: number
+  builtIn?: boolean
+  salesGroupCodes?: string[]
+}
+
+export interface SalesGroupOption {
+  id: number
+  code: string
+  description: string
+  disabled: boolean
 }
 
 interface Member {
@@ -58,12 +67,14 @@ export interface RoleDetails {
   description: string
   permissions: string[]
   members: Member[]
+  builtIn?: boolean
 }
 
 export interface GroupDetails {
   name: string
   description: string
   documentTypes: string[]
+  salesGroupIds: number[]
   members: (Member & { accessLevel: number; defaultGroup: boolean })[]
 }
 
@@ -131,6 +142,9 @@ export const securityApi = {
   },
   modules() {
     return request<ModulePermission[]>(`${root}/modules`)
+  },
+  salesGroups() {
+    return request<SalesGroupOption[]>(`${root}/sales-groups`)
   },
   sessions(page: number) {
     return request<Page<LoginSession>>(`${root}/sessions?page=${page}`)

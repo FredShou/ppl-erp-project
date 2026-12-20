@@ -1,6 +1,6 @@
 package com.ppl.erp.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ppl.erp.common.BizException;
@@ -31,6 +31,8 @@ import static com.ppl.erp.service.BaseConfigText.csvCell;
 @RequiredArgsConstructor
 public class MeasurementUnitService {
 
+    private static final String UNIT_TYPE_ORDER_SQL = buildUnitTypeOrderSql();
+
     private final MeasurementUnitMapper mapper;
 
     @Transactional(readOnly = true)
@@ -41,9 +43,10 @@ public class MeasurementUnitService {
     }
 
     public List<MeasurementUnitOption> options(MeasurementUnitType unitType) {
-        return mapper.selectList(Wrappers.<MeasurementUnit>lambdaQuery()
-                        .eq(MeasurementUnit::getUnitType, unitType)
-                        .orderByAsc(MeasurementUnit::getCode))
+        return mapper.selectList(Wrappers.<MeasurementUnit>query()
+                        .eq(unitType != null, "unit_type", unitType)
+                        .orderByAsc(UNIT_TYPE_ORDER_SQL)
+                        .orderByAsc("code"))
                 .stream()
                 .map(row -> new MeasurementUnitOption(row.getId(), row.getCode(), row.getName(), row.getDisabled()))
                 .toList();
@@ -113,17 +116,27 @@ public class MeasurementUnitService {
         return csv.toString();
     }
 
-    private static LambdaQueryWrapper<MeasurementUnit> query(MeasurementUnitFilter filter) {
-        LambdaQueryWrapper<MeasurementUnit> query = Wrappers.lambdaQuery();
+    private static QueryWrapper<MeasurementUnit> query(MeasurementUnitFilter filter) {
+        QueryWrapper<MeasurementUnit> query = Wrappers.query();
         String keyword = filter.keyword() == null ? "" : filter.keyword().strip();
         if (!keyword.isEmpty()) {
             String pattern = contains(keyword);
             query.and(group -> group.apply("code LIKE {0} ESCAPE '!'", pattern)
                     .or().apply("name LIKE {0} ESCAPE '!'", pattern));
         }
-        return query.eq(filter.disabled() != null, MeasurementUnit::getDisabled, filter.disabled())
-                .eq(filter.unitType() != null, MeasurementUnit::getUnitType, filter.unitType())
-                .orderByAsc(MeasurementUnit::getCode);
+        return query.eq(filter.disabled() != null, "disabled", filter.disabled())
+                .eq(filter.unitType() != null, "unit_type", filter.unitType())
+                .orderByAsc(UNIT_TYPE_ORDER_SQL)
+                .orderByAsc("code");
+    }
+
+    private static String buildUnitTypeOrderSql() {
+        StringBuilder sql = new StringBuilder("CASE unit_type");
+        MeasurementUnitType[] types = MeasurementUnitType.values();
+        for (int i = 0; i < types.length; i++) {
+            sql.append(" WHEN '").append(types[i].name()).append("' THEN ").append(i);
+        }
+        return sql.append(" ELSE ").append(types.length).append(" END").toString();
     }
 
     private void fillMinorUnitCodes(List<MeasurementUnit> rows) {

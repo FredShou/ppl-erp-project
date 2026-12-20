@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElTable, ElTableColumn, ElTag, vLoading,
+  ElPagination, ElSelect, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -13,6 +13,7 @@ import type {
   VocabularyOption, VocabularyOptionCategory,
 } from '../../api/processVocabularies'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 import { useBaseConfig } from './useBaseConfig'
 import ProcessVocabularyOptions from './ProcessVocabularyOptions.vue'
 
@@ -29,7 +30,7 @@ const examplePageParts = [
   '卷边压脚+鱼骨', '棉绳', '落',
 ]
 const filters = reactive<ProcessVocabularyFilter>({
-  keyword: '', sourcePage: examplePage, processGroup: '', machineType: '',
+  keyword: '', sourcePage: examplePage, processGroup: '', machineType: '', disabled: false,
 })
 const sections = shallowRef<ProcessVocabularySection[]>([])
 const sectionsError = ref(false)
@@ -188,7 +189,9 @@ function selectPart(value: string) {
 function editVocabulary(row?: ProcessVocabulary) {
   sources.value = []
   openEditor(row)
-  void searchSources('')
+  if (canWrite('process-vocabularies')) {
+    void searchSources('')
+  }
 }
 
 async function searchSources(keyword: string) {
@@ -238,7 +241,7 @@ function formatDecimal(value: string | null) {
 }
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', machineType: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', machineType: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -306,6 +309,7 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="工序词库列表"
+          @row-dblclick="(row) => editVocabulary(row as ProcessVocabulary)"
         >
           <ElTableColumn v-if="!filters.sourcePage" prop="processType" label="页签" width="128" show-overflow-tooltip />
           <ElTableColumn prop="processGroup" label="部位" width="95" show-overflow-tooltip>
@@ -318,21 +322,20 @@ function resetFilters() {
           <ElTableColumn label="GST（分钟）" width="110" align="right">
             <template #default="{ row }">{{ formatDecimal(row.gstMinutes) }}</template>
           </ElTableColumn>
-          <ElTableColumn label="状态" width="94">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElTag size="small" :type="row.disabled ? 'info' : 'success'" effect="light">
-                {{ row.disabled ? '已停用' : '已启用' }}
-              </ElTag>
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('process-vocabularies') || actionInProgress"
+                @change="changeRow(row as ProcessVocabulary)"
+              />
             </template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('process-vocabularies')" label="操作" width="154" fixed="right">
+          <ElTableColumn label="操作" :width="canWrite('process-vocabularies') ? 116 : 76" fixed="right">
             <template #default="{ row }">
               <div class="row-actions">
-                <ElButton link type="primary" @click="editVocabulary(row as ProcessVocabulary)">编辑</ElButton>
-                <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as ProcessVocabulary)">
-                  {{ row.disabled ? '启用' : '停用' }}
-                </ElButton>
-                <ElButton link type="danger" :disabled="actionInProgress" @click="deleteVocabulary(row as ProcessVocabulary)">
+                <ElButton link type="primary" @click="editVocabulary(row as ProcessVocabulary)">详情</ElButton>
+                <ElButton v-if="canWrite('process-vocabularies')" link type="danger" :disabled="actionInProgress" @click.stop="deleteVocabulary(row as ProcessVocabulary)" @dblclick.stop>
                   删除
                 </ElButton>
               </div>
@@ -375,7 +378,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增工序' : '编辑工序'"
+      :title="editingId === undefined ? '新增工序' : canWrite('process-vocabularies') ? '编辑工序' : '工序详情'"
       width="min(780px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -383,7 +386,7 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="draft" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="saveVocabulary">
+      <ElForm ref="editor" :model="draft" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('process-vocabularies'))" @submit.prevent="(editingId === undefined || canWrite('process-vocabularies')) && saveVocabulary()">
         <div class="form-grid">
           <ElFormItem label="工序页签" prop="processType">
             <ElSelect v-model="draft.processType" filterable allow-create default-first-option placeholder="选择或输入页签" @change="draft.processGroup = ''">
@@ -435,8 +438,8 @@ function resetFilters() {
           <ElFormItem label="单价" prop="unitPrice"><ElInput v-model.trim="draft.unitPrice" inputmode="decimal" maxlength="11" /></ElFormItem>
         </div>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving" :disabled="optionsLoading || !!optionsError">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('process-vocabularies') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('process-vocabularies')" type="primary" native-type="submit" :loading="saving" :disabled="optionsLoading || !!optionsError">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

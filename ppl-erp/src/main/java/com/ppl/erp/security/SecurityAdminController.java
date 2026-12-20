@@ -92,6 +92,11 @@ public class SecurityAdminController {
         return R.ok();
     }
 
+    @GetMapping("/sales-groups")
+    public R<List<PermissionAdmin.SalesGroupOption>> salesGroups() {
+        return R.ok(permissions.salesGroups());
+    }
+
     @GetMapping("/groups")
     public R<List<PermissionAdmin.NamedEntry>> groups() {
         return R.ok(permissions.groups());

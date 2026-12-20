@@ -2,11 +2,12 @@
 import { computed, reactive, ref } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElMessage, ElMessageBox,
-  ElTable, ElTableColumn, ElTag, vLoading,
+  ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { processVocabulariesApi, vocabularyOptionLabels } from '../../api/processVocabularies'
 import type { VocabularyOption, VocabularyOptionCategory, VocabularyOptionForm } from '../../api/processVocabularies'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 
 const open = defineModel<boolean>({ required: true })
 const props = defineProps<{ options: VocabularyOption[]; loading: boolean; loadError: string }>()
@@ -111,20 +112,23 @@ async function remove(option: VocabularyOption) {
       </div>
     </ElForm>
 
-    <ElTable v-loading="loading" :data="visibleOptions" row-key="id" max-height="420" empty-text="暂无枚举值" aria-label="枚举值列表">
+    <ElTable v-loading="loading" :data="visibleOptions" row-key="id" max-height="420" empty-text="暂无枚举值" aria-label="枚举值列表" @row-dblclick="(row) => !busy && !loading && editOption(row as VocabularyOption)">
       <ElTableColumn prop="value" label="枚举值" min-width="175" />
       <ElTableColumn prop="note" label="备注" min-width="200" />
-      <ElTableColumn label="状态" width="82">
+      <ElTableColumn label="状态" width="84" align="center">
         <template #default="{ row }">
-          <ElTag size="small" :type="row.disabled ? 'info' : 'success'">{{ row.disabled ? '已停用' : '已启用' }}</ElTag>
+          <StatusSwitch
+            :model-value="!row.disabled"
+            :disabled="busy || loading"
+            @change="toggle(row as VocabularyOption)"
+          />
         </template>
       </ElTableColumn>
-      <ElTableColumn label="操作" width="154">
+      <ElTableColumn label="操作" width="116">
         <template #default="{ row }">
           <div class="catalog-actions">
-            <ElButton link type="primary" :disabled="busy || loading" @click="editOption(row as VocabularyOption)">编辑</ElButton>
-            <ElButton link type="primary" :disabled="busy || loading" @click="toggle(row as VocabularyOption)">{{ row.disabled ? '启用' : '停用' }}</ElButton>
-            <ElButton link type="danger" :disabled="busy || loading" @click="remove(row as VocabularyOption)">删除</ElButton>
+            <ElButton link type="primary" :disabled="busy || loading" @click="editOption(row as VocabularyOption)">详情</ElButton>
+            <ElButton link type="danger" :disabled="busy || loading" @click.stop="remove(row as VocabularyOption)" @dblclick.stop>删除</ElButton>
           </div>
         </template>
       </ElTableColumn>

@@ -2,7 +2,7 @@
 import { reactive } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, ElCheckbox, vLoading,
+  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -10,9 +10,10 @@ import type { BaseConfigFilter } from '../../api/baseConfig'
 import { garmentTypesApi } from '../../api/garmentTypes'
 import type { GarmentType } from '../../api/garmentTypes'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 import { useBaseConfig } from './useBaseConfig'
 
-const filters = reactive<BaseConfigFilter>({ keyword: '' })
+const filters = reactive<BaseConfigFilter>({ keyword: '', disabled: false })
 const fields = reactive({ code: '', description: '', disabled: false, defaultSmv: '0' })
 const rules: FormRules<typeof fields> = {
   code: [
@@ -59,7 +60,7 @@ function formatSmv(value: string) {
 }
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -105,27 +106,30 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="成衣类型列表"
+        
+          @row-dblclick="(row) => openEditor(row as GarmentType)"
         >
           <ElTableColumn prop="code" label="代码" min-width="76" show-overflow-tooltip />
           <ElTableColumn prop="description" label="描述" min-width="180" show-overflow-tooltip />
           <ElTableColumn label="默认SMV" width="150" align="right">
             <template #default="{ row }">{{ formatSmv(row.defaultSmv) }}</template>
           </ElTableColumn>
-          <ElTableColumn label="禁止" width="78" align="center">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElCheckbox :model-value="row.disabled" :aria-label="row.disabled ? '已禁止' : '未禁止'" disabled />
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('garment-types') || actionInProgress"
+                @change="changeRow(row as GarmentType)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="最后修改日期" width="168">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('garment-types')" label="操作" width="156">
+          <ElTableColumn label="操作" :width="canWrite('garment-types') ? 116 : 76">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as GarmentType)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as GarmentType)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as GarmentType, true)">
+              <ElButton link type="primary" @click="openEditor(row as GarmentType)">详情</ElButton>
+              <ElButton v-if="canWrite('garment-types')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as GarmentType, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -149,7 +153,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增成衣类型' : '编辑成衣类型'"
+      :title="editingId === undefined ? '新增成衣类型' : canWrite('garment-types') ? '编辑成衣类型' : '成衣类型详情'"
       width="min(520px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -157,7 +161,7 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('garment-types'))" @submit.prevent="(editingId === undefined || canWrite('garment-types')) && save()">
         <ElFormItem label="代码" prop="code">
           <ElInput v-model.trim="fields.code" maxlength="16" />
         </ElFormItem>
@@ -173,8 +177,8 @@ function resetFilters() {
           </ElFormItem>
         </div>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('garment-types') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('garment-types')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

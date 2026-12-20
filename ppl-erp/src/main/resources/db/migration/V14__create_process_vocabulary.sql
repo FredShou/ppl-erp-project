@@ -1,23 +1,23 @@
 -- 工序词库来源：附件6晓宇工序词库（原）-杨杨.xlsx
 CREATE TABLE base_process_vocabulary (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    process_type VARCHAR(120) NOT NULL,
-    process_group VARCHAR(120) NOT NULL DEFAULT '',
-    description VARCHAR(500) NOT NULL,
-    machine_type VARCHAR(120) NOT NULL,
-    fabric_level VARCHAR(16) NOT NULL,
-    process_grade VARCHAR(16) NOT NULL,
-    gst_minutes DECIMAL(10,2) NOT NULL,
-    tov_value DECIMAL(10,2) NULL,
-    unit_price DECIMAL(10,2) NULL,
-    disabled BOOLEAN NOT NULL DEFAULT FALSE,
-    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    process_type VARCHAR(120) NOT NULL COMMENT '工序类别',
+    process_group VARCHAR(120) NOT NULL DEFAULT '' COMMENT '工序分组',
+    description VARCHAR(500) NOT NULL COMMENT '工序描述',
+    machine_type VARCHAR(120) NOT NULL COMMENT '机器类型',
+    fabric_level VARCHAR(16) NOT NULL COMMENT '面料等级',
+    process_grade VARCHAR(16) NOT NULL COMMENT '工序等级',
+    gst_minutes DECIMAL(10,2) NOT NULL COMMENT 'GST 工时（分钟）',
+    tov_value DECIMAL(10,2) NULL COMMENT 'TOV 值（分钟）',
+    unit_price DECIMAL(10,2) NULL COMMENT '工价（单价）',
+    disabled BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否停用',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
     PRIMARY KEY (id),
     CONSTRAINT uk_process_vocabulary_type_description UNIQUE (process_type, description),
     CONSTRAINT chk_process_vocabulary_gst CHECK (gst_minutes >= 0),
     CONSTRAINT chk_process_vocabulary_tov CHECK (tov_value IS NULL OR tov_value >= 0),
     CONSTRAINT chk_process_vocabulary_price CHECK (unit_price IS NULL OR unit_price >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='工序词库基础信息表';
 
 INSERT INTO base_process_vocabulary (process_type, process_group, description, machine_type, fabric_level, process_grade, gst_minutes, tov_value, unit_price) VALUES
     ('SE（上、压）','上袖子','上平袖(袖山走缩/48cm)2条*1','电脑平车','L','B',1.75,2.45,NULL),

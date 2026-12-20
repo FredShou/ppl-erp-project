@@ -2,7 +2,7 @@
 import { reactive, ref, watch } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, ElTag, vLoading,
+  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -12,8 +12,9 @@ import type {
 } from '../../api/measurementUnits'
 import { useBaseConfig } from './useBaseConfig'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 
-const filters = reactive<MeasurementUnitFilter>({ keyword: '' })
+const filters = reactive<MeasurementUnitFilter>({ keyword: '', disabled: false })
 const fields = reactive<MeasurementUnitFields>({
   code: '', name: '', unitType: undefined, baseUnit: false, ratio: '', minorUnitId: null, displayFormat: false,
 })
@@ -98,7 +99,7 @@ function formatRatio(value: string) {
 }
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', disabled: undefined, unitType: undefined })
+  Object.assign(filters, { keyword: '', disabled: false, unitType: undefined })
   applyFilters()
 }
 </script>
@@ -149,6 +150,8 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="度量单位列表"
+        
+          @row-dblclick="(row) => openEditor(row as MeasurementUnit)"
         >
           <ElTableColumn prop="code" label="代码" min-width="76" show-overflow-tooltip>
             <template #default="{ row }"><span class="record-code">{{ row.code }}</span></template>
@@ -167,23 +170,22 @@ function resetFilters() {
           <ElTableColumn label="显示格式" width="90" align="center">
             <template #default="{ row }">{{ row.displayFormat ? '是' : '否' }}</template>
           </ElTableColumn>
-          <ElTableColumn label="状态" width="94">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElTag size="small" :type="row.disabled ? 'info' : 'success'" effect="light">
-                {{ row.disabled ? '已停用' : '已启用' }}
-              </ElTag>
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('measurement-units') || actionInProgress"
+                @change="changeRow(row as MeasurementUnit)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="最后修改日期" width="168">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
-          <ElTableColumn v-if="canWrite('measurement-units')" label="操作" width="156">
+          <ElTableColumn label="操作" :width="canWrite('measurement-units') ? 116 : 76">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as MeasurementUnit)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as MeasurementUnit)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as MeasurementUnit, true)">
+              <ElButton link type="primary" @click="openEditor(row as MeasurementUnit)">详情</ElButton>
+              <ElButton v-if="canWrite('measurement-units')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as MeasurementUnit, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -207,7 +209,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增度量单位' : '编辑度量单位'"
+      :title="editingId === undefined ? '新增度量单位' : canWrite('measurement-units') ? '编辑度量单位' : '度量单位详情'"
       width="min(520px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -218,7 +220,7 @@ function resetFilters() {
       <ElAlert v-if="optionsError" type="error" :closable="false" show-icon class="feedback">
         {{ optionsError }} <ElButton link type="primary" @click="optionsRetry++">重试</ElButton>
       </ElAlert>
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('measurement-units'))" @submit.prevent="(editingId === undefined || canWrite('measurement-units')) && save()">
         <div class="form-grid">
           <ElFormItem label="代码" prop="code">
             <ElInput v-model.trim="fields.code" maxlength="16" />
@@ -268,8 +270,8 @@ function resetFilters() {
           </ElFormItem>
         </div>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('measurement-units') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('measurement-units')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

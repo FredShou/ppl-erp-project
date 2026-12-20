@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import {
-  ElButton, ElConfigProvider, ElDialog, ElDrawer, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage,
+  ElButton, ElConfigProvider, ElDialog, ElDrawer, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElMessageBox,
 } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { Menu, ArrowRight, ArrowDown, User, Fold, Expand } from '@element-plus/icons-vue'
@@ -10,6 +10,7 @@ import pplIcon from './assets/ppl-icon.png'
 import { clearIdentity, identity, logout } from './auth'
 import PasswordChangeForm from './components/PasswordChangeForm.vue'
 import WorkspaceNavigation from './components/WorkspaceNavigation.vue'
+import { clearAllUnsavedChanges, hasAnyUnsavedChanges } from './unsavedChanges'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,13 +20,48 @@ const mobileNavigation = ref(false)
 const passwordOpen = ref(false)
 const passwordSaving = ref(false)
 
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (!hasAnyUnsavedChanges.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+onMounted(() => {
+  window.addEventListener('beforeunload', onBeforeUnload)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', onBeforeUnload)
+})
+
+watch(
+  () => identity.value?.username,
+  (nextUsername, prevUsername) => {
+    if (!nextUsername || (prevUsername && nextUsername !== prevUsername)) {
+      clearAllUnsavedChanges()
+    }
+  },
+)
+
 async function accountCommand(command: string) {
   if (command === 'password') {
     passwordOpen.value = true
     return
   }
+  if (hasAnyUnsavedChanges.value) {
+    try {
+      await ElMessageBox.confirm(
+        '当前有未保存的编辑内容，退出登录后将丢失，确定继续退出吗？',
+        '未保存提示',
+        { type: 'warning', confirmButtonText: '确定退出', cancelButtonText: '取消' },
+      )
+    } catch {
+      return
+    }
+  }
   try {
     await logout()
+    clearAllUnsavedChanges()
     mobileNavigation.value = false
     await router.replace({ name: 'login' })
   } catch (error) {
@@ -44,7 +80,7 @@ async function passwordChanged() {
 <template>
   <ElConfigProvider :locale="zhCn">
     <RouterView v-if="route.name === 'login' || route.name === 'change-password'" />
-    <div v-else-if="identity" class="erp-shell" :class="{ 'erp-shell--sidebar-collapsed': sidebarCollapsed }">
+    <div v-else-if="identity" :key="identity.username" class="erp-shell" :class="{ 'erp-shell--sidebar-collapsed': sidebarCollapsed }">
       <aside v-show="!sidebarCollapsed" id="erp-sidebar" class="erp-sidebar">
         <RouterLink to="/" class="brand" aria-label="PPL ERP 首页">
           <img class="brand-icon" :src="pplIcon" alt="" width="32" height="32" />
@@ -98,7 +134,13 @@ async function passwordChanged() {
             </template>
           </ElDropdown>
         </header>
-        <main class="erp-main"><RouterView /></main>
+        <main class="erp-main">
+          <RouterView v-slot="{ Component }">
+            <KeepAlive :include="['SampleOrders']">
+              <component :is="Component" />
+            </KeepAlive>
+          </RouterView>
+        </main>
       </div>
 
       <ElDialog v-model="passwordOpen" title="修改密码" width="min(460px, 92vw)" :close-on-click-modal="!passwordSaving"

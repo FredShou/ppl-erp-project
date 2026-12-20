@@ -1,14 +1,14 @@
 CREATE TABLE base_process_vocabulary_option (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    category VARCHAR(24) NOT NULL,
-    option_value VARCHAR(120) NOT NULL,
-    note VARCHAR(200) NOT NULL DEFAULT '',
-    disabled BOOLEAN NOT NULL DEFAULT FALSE,
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    category VARCHAR(24) NOT NULL COMMENT '选项类别：MACHINE_TYPE=机器类型, FABRIC_LEVEL=面料等级, PROCESS_GRADE=工序等级',
+    option_value VARCHAR(120) NOT NULL COMMENT '选项值',
+    note VARCHAR(200) NOT NULL DEFAULT '' COMMENT '备注说明',
+    disabled BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否停用',
     PRIMARY KEY (id),
     CONSTRAINT uk_process_vocabulary_option UNIQUE (category, option_value),
     CONSTRAINT chk_process_vocabulary_option_category CHECK (category IN ('MACHINE_TYPE', 'FABRIC_LEVEL', 'PROCESS_GRADE')),
     CONSTRAINT chk_process_vocabulary_option_length CHECK (category = 'MACHINE_TYPE' OR CHAR_LENGTH(option_value) <= 16)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='工序词库选项配置表';
 
 -- 晓宇工序词库.xlsx。机器类型取工序明细，统一“电脑平车(粗线)”的括号格式。
 INSERT INTO base_process_vocabulary_option (category, option_value) VALUES

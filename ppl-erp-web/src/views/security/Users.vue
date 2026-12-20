@@ -110,6 +110,10 @@ function setDefault(index: number, checked: boolean) {
   form.value?.groups.forEach((group, current) => { group.defaultGroup = checked && current === index })
 }
 
+function formatGroupLabel(group: NamedEntry) {
+  return group.salesGroupCodes?.length ? `${group.name}（${group.salesGroupCodes.join('、')}）` : group.name
+}
+
 function loadSignature(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -313,7 +317,7 @@ onBeforeUnmount(() => listRequest?.abort())
             <ElTableColumn label="用户组别" min-width="160">
               <template #default="{ row }">
                 <ElSelect v-model="row.groupId" aria-label="用户组别" placeholder="请选择" filterable>
-                  <ElOption v-for="group in groups" :key="group.id" :label="group.name" :value="group.id"
+                  <ElOption v-for="group in groups" :key="group.id" :label="formatGroupLabel(group)" :value="group.id"
                             :disabled="form.groups.some((entry) => entry !== row && entry.groupId === group.id)" />
                 </ElSelect>
               </template>

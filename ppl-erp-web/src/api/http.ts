@@ -10,7 +10,12 @@ interface CsrfToken {
 }
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code = status) {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code = status,
+    readonly data?: unknown,
+  ) {
     super(message)
   }
 }
@@ -35,7 +40,12 @@ export async function checkResponse<T>(response: Response, notifyUnauthorized = 
   if (response.status === 204) return undefined as T
   const result = await readResponse<T>(response)
   if (!response.ok || result?.code !== 0) {
-    const error = new ApiError(result?.message || '接口暂不可用，请稍后重试', response.status, result?.code)
+    const error = new ApiError(
+      result?.message || '接口暂不可用，请稍后重试',
+      response.status,
+      result?.code,
+      result?.data,
+    )
     if (response.status === 401 && notifyUnauthorized) onUnauthorized(error)
     throw error
   }

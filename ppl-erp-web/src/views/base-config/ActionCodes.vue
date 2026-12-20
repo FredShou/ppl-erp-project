@@ -12,7 +12,7 @@ import { canWrite } from '../../auth'
 import { useBaseConfig } from './useBaseConfig'
 import ActionCodeSheet from './ActionCodeSheet.vue'
 
-const filters = reactive<ActionCodeFilter>({ keyword: '', category: '' })
+const filters = reactive<ActionCodeFilter>({ keyword: '', category: '', disabled: false })
 const emptyDraft: ActionCodeDraft = {
   category: '', actionGroup: '', sourceSequence: '', description: '', shortName: '', code: '',
   tmu: '', minutes: '', motionElements: '', applicationScope: '',
@@ -141,7 +141,7 @@ function search() {
   selection.value.clear()
   applyFilters()
 }
-function resetFilters() { Object.assign(filters, { keyword: '', category: '', disabled: undefined }); search() }
+function resetFilters() { Object.assign(filters, { keyword: '', category: '', disabled: false }); search() }
 function toggleSelection(id: number, selected: boolean) {
   if (selected) selection.value.add(id)
   else selection.value.delete(id)
@@ -214,12 +214,12 @@ async function deleteSelected() {
         <ElPagination :current-page="page" :page-count="Math.max(pageEnds.length, 1)" :pager-count="5" layout="prev,pager,next" background @update:current-page="changePage" />
       </footer>
     </div>
-    <ElDialog v-model="editorOpen" :title="editingId===undefined?'新增动作代码':'编辑动作代码'" width="min(760px,calc(100% - 32px))" :close-on-click-modal="false" destroy-on-close>
+    <ElDialog v-model="editorOpen" :title="editingId===undefined?'新增动作代码':writable?'编辑动作代码':'动作代码详情'" width="min(760px,calc(100% - 32px))" :close-on-click-modal="false" destroy-on-close>
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon/>
-      <ElForm ref="editor" :model="draft" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="draft" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !writable)" @submit.prevent="(editingId === undefined || writable) && save()">
         <div class="vocabulary-form-grid"><ElFormItem label="动作分类" prop="category"><ElInput v-model="draft.category"/></ElFormItem><ElFormItem label="动作分组"><ElInput v-model="draft.actionGroup"/></ElFormItem><ElFormItem label="动作代码" prop="code"><ElInput v-model="draft.code"/></ElFormItem><ElFormItem label="中文缩写"><ElInput v-model="draft.shortName"/></ElFormItem><ElFormItem label="序号"><ElInput v-model="draft.sourceSequence" inputmode="numeric"/></ElFormItem><ElFormItem label="TMU"><ElInput v-model="draft.tmu" inputmode="decimal"/></ElFormItem><ElFormItem label="分钟"><ElInput v-model="draft.minutes" inputmode="decimal"/></ElFormItem></div>
         <ElFormItem label="动作描述"><ElInput v-model="draft.description" type="textarea" :rows="2"/></ElFormItem><ElFormItem label="动素"><ElInput v-model="draft.motionElements"/></ElFormItem><ElFormItem label="应用范围"><ElInput v-model="draft.applicationScope" type="textarea" :rows="3"/></ElFormItem>
-        <div class="editor-actions"><ElButton @click="editorOpen=false">取消</ElButton><ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton></div>
+        <div class="editor-actions"><ElButton :disabled="saving" @click="editorOpen=false">{{ editingId !== undefined && !writable ? '关闭' : '取消' }}</ElButton><ElButton v-if="editingId === undefined || writable" type="primary" native-type="submit" :loading="saving">保存</ElButton></div>
       </ElForm>
     </ElDialog>
   </section>

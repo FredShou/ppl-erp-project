@@ -1,52 +1,52 @@
 -- 来源：领圈.xlsx，动作代码、面里、上领位、折间
 CREATE TABLE base_action_code (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    category VARCHAR(120) NOT NULL DEFAULT '',
-    action_group VARCHAR(120) NOT NULL DEFAULT '',
-    source_sequence INT NULL,
-    description VARCHAR(500) NOT NULL DEFAULT '',
-    short_name VARCHAR(120) NOT NULL DEFAULT '',
-    code VARCHAR(32) NOT NULL,
-    tmu DECIMAL(10,2) NULL,
-    minutes DECIMAL(10,2) NULL,
-    motion_elements VARCHAR(500) NOT NULL DEFAULT '',
-    application_scope VARCHAR(1000) NOT NULL DEFAULT '',
-    disabled BOOLEAN NOT NULL DEFAULT FALSE,
-    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    category VARCHAR(120) NOT NULL DEFAULT '' COMMENT '动作大类',
+    action_group VARCHAR(120) NOT NULL DEFAULT '' COMMENT '动作分组',
+    source_sequence INT NULL COMMENT '来源表格序号',
+    description VARCHAR(500) NOT NULL DEFAULT '' COMMENT '动作描述',
+    short_name VARCHAR(120) NOT NULL DEFAULT '' COMMENT '动作简称',
+    code VARCHAR(32) NOT NULL COMMENT '动作代码',
+    tmu DECIMAL(10,2) NULL COMMENT '标准时间单位值（TMU）',
+    minutes DECIMAL(10,2) NULL COMMENT '折合分钟数',
+    motion_elements VARCHAR(500) NOT NULL DEFAULT '' COMMENT '动作要素说明',
+    application_scope VARCHAR(1000) NOT NULL DEFAULT '' COMMENT '适用范围说明',
+    disabled BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否停用',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
     PRIMARY KEY (id),
     CONSTRAINT uk_action_code_code UNIQUE (code),
     CONSTRAINT chk_action_code_tmu CHECK (tmu IS NULL OR tmu >= 0),
     CONSTRAINT chk_action_code_minutes CHECK (minutes IS NULL OR minutes >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='标准动作代码基础表';
 
 CREATE TABLE base_standard_time (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    source_file_name VARCHAR(120) NOT NULL,
-    sheet_name VARCHAR(120) NOT NULL,
-    variant_no INT NOT NULL,
-    process_name VARCHAR(500) NOT NULL,
-    machine_time_total DECIMAL(10,2) NOT NULL DEFAULT 0,
-    manual_time_total DECIMAL(10,2) NOT NULL DEFAULT 0,
-    total_tmu DECIMAL(10,2) NOT NULL DEFAULT 0,
-    weighted_tmu DECIMAL(10,2) NOT NULL DEFAULT 0,
-    standard_minutes DECIMAL(10,4) NOT NULL DEFAULT 0,
-    disabled BOOLEAN NOT NULL DEFAULT FALSE,
-    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    source_file_name VARCHAR(120) NOT NULL COMMENT '来源文件名',
+    sheet_name VARCHAR(120) NOT NULL COMMENT '来源工作表名',
+    variant_no INT NOT NULL COMMENT '变体序号',
+    process_name VARCHAR(500) NOT NULL COMMENT '工序名称',
+    machine_time_total DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '机台时间合计（TMU）',
+    manual_time_total DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '手工时间合计（TMU）',
+    total_tmu DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '总 TMU',
+    weighted_tmu DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '加权 TMU',
+    standard_minutes DECIMAL(10,4) NOT NULL DEFAULT 0 COMMENT '标准工时（分钟）',
+    disabled BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否停用',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
     PRIMARY KEY (id),
     CONSTRAINT uk_standard_time_variant UNIQUE (source_file_name, sheet_name, variant_no),
     CONSTRAINT chk_standard_time_values CHECK (machine_time_total >= 0 AND manual_time_total >= 0 AND total_tmu >= 0 AND weighted_tmu >= 0 AND standard_minutes >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='标准工时主表';
 
 CREATE TABLE base_standard_time_action (
-    id BIGINT NOT NULL AUTO_INCREMENT,
-    standard_time_id BIGINT NOT NULL,
-    line_no INT NOT NULL,
-    source_sequence INT NULL,
-    action_code VARCHAR(32) NOT NULL,
-    frequency DECIMAL(10,2) NULL,
-    machine_time DECIMAL(10,2) NULL,
-    manual_time DECIMAL(10,2) NULL,
-    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    id BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键 ID',
+    standard_time_id BIGINT NOT NULL COMMENT '标准工时主表 ID（关联 base_standard_time.id）',
+    line_no INT NOT NULL COMMENT '明细行号',
+    source_sequence INT NULL COMMENT '来源表格序号',
+    action_code VARCHAR(32) NOT NULL COMMENT '动作代码（关联 base_action_code.code）',
+    frequency DECIMAL(10,2) NULL COMMENT '动作频次',
+    machine_time DECIMAL(10,2) NULL COMMENT '机台时间（TMU）',
+    manual_time DECIMAL(10,2) NULL COMMENT '手工时间（TMU）',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
     PRIMARY KEY (id),
     CONSTRAINT fk_standard_time_action_parent FOREIGN KEY (standard_time_id) REFERENCES base_standard_time (id) ON DELETE CASCADE,
     CONSTRAINT fk_standard_time_action_code FOREIGN KEY (action_code) REFERENCES base_action_code (code),
@@ -54,7 +54,7 @@ CREATE TABLE base_standard_time_action (
     CONSTRAINT chk_standard_time_action_frequency CHECK (frequency IS NULL OR frequency >= 0),
     CONSTRAINT chk_standard_time_action_machine CHECK (machine_time IS NULL OR machine_time >= 0),
     CONSTRAINT chk_standard_time_action_manual CHECK (manual_time IS NULL OR manual_time >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='标准工时动作明细表';
 
 INSERT INTO base_action_code (category, action_group, source_sequence, description, short_name, code, tmu, minutes, motion_elements, application_scope) VALUES
     ('常  用  代  码', '1.取裁片并配对', 1, '同时取两块裁片配对', '配对同时', 'PDTS', 80, 3.2, '取（取）、合、抓、抓', '合袋盖、合领中缝、拼接腰头、合袖英、合袖口贴、小袢'),

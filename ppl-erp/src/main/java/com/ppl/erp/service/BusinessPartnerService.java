@@ -49,7 +49,9 @@ public class BusinessPartnerService {
     public Details detail(long id, PartnerAccess access) {
         Company company = repository.find(id, false).orElseThrow(BusinessPartnerService::missing);
         var allRoles = repository.roles(List.of(id), List.of(PartnerKind.values()));
-        var roles = allRoles.stream().filter(role -> access.canRead(role.type())).toList();
+        var roles = allRoles.stream()
+                .filter(role -> role.type() != PartnerKind.BANK && access.canRead(role.type()))
+                .toList();
         if (roles.isEmpty()) throw missing();
         return new Details(company, roles, canEditCompany(allRoles, access));
     }
@@ -165,7 +167,9 @@ public class BusinessPartnerService {
     }
 
     Result find(Filter filter, int page, Integer size, PartnerAccess access) {
-        List<PartnerKind> readable = access.readableKinds();
+        List<PartnerKind> readable = access.readableKinds().stream()
+                .filter(kind -> kind != PartnerKind.BANK)
+                .toList();
         List<PartnerKind> matching = filter.kind() == null ? readable : List.of(filter.kind());
         if (!readable.containsAll(matching)) throw new AccessDeniedException("无权查看此身份");
         if (matching.isEmpty()) return new Result(List.of(), Map.of(), 0);

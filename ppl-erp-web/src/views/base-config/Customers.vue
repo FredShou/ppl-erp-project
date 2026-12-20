@@ -2,7 +2,7 @@
 import { reactive } from 'vue'
 import {
   ElAlert, ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption,
-  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, ElCheckbox, vLoading,
+  ElPagination, ElSelect, ElSwitch, ElTable, ElTableColumn, vLoading,
 } from 'element-plus'
 import type { FormRules } from 'element-plus'
 import { Download, Plus, Search } from '@element-plus/icons-vue'
@@ -10,9 +10,10 @@ import type { BaseConfigFilter } from '../../api/baseConfig'
 import { customersApi } from '../../api/customers'
 import type { Customer } from '../../api/customers'
 import { canWrite } from '../../auth'
+import StatusSwitch from '../../components/StatusSwitch.vue'
 import { useBaseConfig } from './useBaseConfig'
 
-const filters = reactive<BaseConfigFilter>({ keyword: '' })
+const filters = reactive<BaseConfigFilter>({ keyword: '', disabled: false })
 const customerFields = [
   { key: 'code', label: '代码', limit: 32, width: 100 },
   { key: 'name', label: '名称', limit: 120, width: 155 },
@@ -61,7 +62,7 @@ const {
 })
 
 function resetFilters() {
-  Object.assign(filters, { keyword: '', disabled: undefined })
+  Object.assign(filters, { keyword: '', disabled: false })
   applyFilters()
 }
 </script>
@@ -107,6 +108,8 @@ function resetFilters() {
           row-key="id"
           table-layout="fixed"
           aria-label="客户列表"
+        
+          @row-dblclick="(row) => openEditor(row as Customer)"
         >
           <ElTableColumn
             v-for="{ key, label, width } in customerFields"
@@ -116,22 +119,23 @@ function resetFilters() {
             :min-width="width"
             show-overflow-tooltip
           />
-          <ElTableColumn label="禁止" width="78" align="center">
+          <ElTableColumn label="状态" width="84" align="center">
             <template #default="{ row }">
-              <ElCheckbox :model-value="row.disabled" :aria-label="row.disabled ? '已禁止' : '未禁止'" disabled />
+              <StatusSwitch
+                :model-value="!row.disabled"
+                :disabled="!canWrite('customers') || actionInProgress"
+                @change="changeRow(row as Customer)"
+              />
             </template>
           </ElTableColumn>
           <ElTableColumn label="最后修改日期" width="168">
             <template #default="{ row }">{{ row.updatedAt.slice(0, 19).replace('T', ' ') }}</template>
           </ElTableColumn>
           <ElTableColumn prop="updatedBy" label="最后修改人" min-width="115" show-overflow-tooltip />
-          <ElTableColumn v-if="canWrite('customers')" label="操作" width="156" fixed="right">
+          <ElTableColumn label="操作" :width="canWrite('customers') ? 116 : 76" fixed="right">
             <template #default="{ row }">
-              <ElButton link type="primary" @click="openEditor(row as Customer)">编辑</ElButton>
-              <ElButton link type="primary" :disabled="actionInProgress" @click="changeRow(row as Customer)">
-                {{ row.disabled ? '启用' : '停用' }}
-              </ElButton>
-              <ElButton link type="danger" :disabled="actionInProgress" @click="changeRow(row as Customer, true)">
+              <ElButton link type="primary" @click="openEditor(row as Customer)">详情</ElButton>
+              <ElButton v-if="canWrite('customers')" link type="danger" :disabled="actionInProgress" @click.stop="changeRow(row as Customer, true)" @dblclick.stop>
                 删除
               </ElButton>
             </template>
@@ -155,7 +159,7 @@ function resetFilters() {
 
     <ElDialog
       v-model="editorOpen"
-      :title="editingId === undefined ? '新增客户' : '编辑客户'"
+      :title="editingId === undefined ? '新增客户' : canWrite('customers') ? '编辑客户' : '客户详情'"
       width="min(720px, calc(100% - 32px))"
       :close-on-click-modal="false"
       :close-on-press-escape="!saving"
@@ -163,7 +167,7 @@ function resetFilters() {
       destroy-on-close
     >
       <ElAlert v-if="formError" type="error" :title="formError" :closable="false" show-icon class="feedback" />
-      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving" @submit.prevent="save">
+      <ElForm ref="editor" :model="fields" :rules="rules" label-position="top" :disabled="saving || (editingId !== undefined && !canWrite('customers'))" @submit.prevent="(editingId === undefined || canWrite('customers')) && save()">
         <div class="form-grid">
           <ElFormItem v-for="{ key, label, limit } in customerFields" :key="key" :label="label" :prop="key">
             <ElInput v-model.trim="fields[key]" :maxlength="limit" />
@@ -173,8 +177,8 @@ function resetFilters() {
           </ElFormItem>
         </div>
         <div class="editor-actions">
-          <ElButton :disabled="saving" @click="editorOpen = false">取消</ElButton>
-          <ElButton type="primary" native-type="submit" :loading="saving">保存</ElButton>
+          <ElButton :disabled="saving" @click="editorOpen = false">{{ editingId !== undefined && !canWrite('customers') ? '关闭' : '取消' }}</ElButton>
+          <ElButton v-if="editingId === undefined || canWrite('customers')" type="primary" native-type="submit" :loading="saving">保存</ElButton>
         </div>
       </ElForm>
     </ElDialog>

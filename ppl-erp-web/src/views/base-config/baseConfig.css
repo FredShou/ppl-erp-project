@@ -58,6 +58,7 @@
   --el-table-text-color: #263951;
 }
 
+.config-panel :deep(.el-table__row) { cursor: pointer; }
 .config-panel :deep(.el-table__cell) { height: var(--config-table-row-height); padding: 0; }
 .config-panel :deep(.el-table__cell .cell) { white-space: nowrap; }
 .config-panel :deep(.el-table__empty-block) { min-height: var(--config-table-row-height); }
